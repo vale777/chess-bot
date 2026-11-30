@@ -35,6 +35,7 @@ export function normalizeGame(g, username) {
   const opp = myColor === "w" ? g.black : g.white;
   return {
     id: gameId(g.url),
+    source: "chesscom",
     url: g.url,
     pgn: g.pgn,
     rules: g.rules,
@@ -46,7 +47,7 @@ export function normalizeGame(g, username) {
     me: { name: mine.username, rating: mine.rating, result: mine.result },
     opp: { name: opp.username, rating: opp.rating, result: opp.result },
     outcome: outcomeOf(mine.result),
-    chesscomAccuracy: g.accuracies
+    siteAccuracy: g.accuracies
       ? { me: g.accuracies[myColor === "w" ? "white" : "black"], opp: g.accuracies[myColor === "w" ? "black" : "white"] }
       : null,
   };

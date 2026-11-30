@@ -1,17 +1,21 @@
 # ♞ Chess Analyzer
 
-Personal analyzer for your chess.com games. It runs entirely in the browser:
-games come from the chess.com Published-Data API, and Stockfish 19 (lite,
+Personal analyzer for your chess.com and lichess games. It runs entirely in the browser:
+games come from the chess.com Published-Data API and the lichess.org API, and Stockfish 19 (lite,
 WebAssembly) analyzes them on the device you're using. There is no server and no
 account; analyses are cached in the browser (IndexedDB) per device.
 
 ## What it shows
+- One game list for both sites (enter one or both usernames in Settings), tagged
+  chess.com / lichess and filterable by site and time control. lichess speeds map onto
+  the chess.com classes: UltraBullet → bullet, classical → rapid, correspondence → daily
 - Accuracy per game, using a formula calibrated against chess.com's own accuracy
   numbers (typically within about ±5 points; see `scripts/README-calibration.md`)
 - chess.com-style move labels: Brilliant, Great, Best, Excellent, Good, Book,
   Forced, Inaccuracy, Mistake, Miss, Blunder, plus the opening name
 - Best move and engine line for every move, an eval graph, and "Next mistake" navigation
-- Stats across all analyzed games: average accuracy, ACPL, blunders per game, a rough Elo estimate
+- Stats across all analyzed games from both sites (plus a per-site breakdown; ratings
+  are averaged per site because the two rating scales differ): average accuracy, ACPL, blunders per game, a rough Elo estimate
 
 ## Run locally
 ```bash
@@ -54,4 +58,5 @@ This project's own code is under the ISC license (see `LICENSE`).
 next to the app. The Settings page shows the credits and links to it.
 
 This is an independent hobby project and is not affiliated with, endorsed by, or
-sponsored by Chess.com. Game data comes from the public chess.com Published-Data API.
+sponsored by Chess.com or lichess.org. Game data comes from the public chess.com
+Published-Data API and the lichess.org API.

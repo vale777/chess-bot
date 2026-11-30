@@ -1,9 +1,20 @@
 import { allAnalyzed } from "../store.js";
 import { estimateElo } from "../metrics.js";
 import { buildReport } from "../report.js";
-import { esc, fmtPct, fmtDate, RESULT_LABEL, TIME_ICON } from "./util.js";
+import { esc, fmtPct, fmtDate, fmtRating, sourceTag, RESULT_LABEL, SOURCE_LABEL, TIME_ICON } from "./util.js";
 
 const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+const SOURCES = ["chesscom", "lichess"];
+
+/** chess.com and lichess ratings use different scales, so they're averaged per site. */
+function ratingsBySource(rows) {
+  return SOURCES.map((src) => ({
+    src,
+    avg: mean(rows.filter((r) => r.game.source === src && r.game.me.rating != null).map((r) => r.game.me.rating)),
+  })).filter((x) => x.avg != null);
+}
+const ratingText = (a) =>
+  a.ratings.map((x) => `${a.ratings.length > 1 ? SOURCE_LABEL[x.src] + " " : ""}${Math.round(x.avg)}`).join(" · ") || "–";
 
 function aggregate(rows) {
   const n = rows.length;
@@ -17,7 +28,7 @@ function aggregate(rows) {
     mistakes: n ? rows.reduce((a, r) => a + r.c.mistake, 0) / n : null,
     missed: n ? rows.reduce((a, r) => a + r.c.miss, 0) / n : null,
     brilliant: n ? rows.reduce((a, r) => a + r.c.brilliant + r.c.great, 0) / n : null,
-    rating: mean(rows.map((r) => r.game.me.rating)),
+    ratings: ratingsBySource(rows),
   };
 }
 
@@ -45,14 +56,19 @@ export async function renderStats(root) {
     .map((tc) => ({ tc, a: aggregate(rows.filter((r) => r.game.timeClass === tc)) }))
     .filter((x) => x.a.n);
 
+  const bySource = SOURCES.map((src) => ({ src, a: aggregate(rows.filter((r) => r.game.source === src)) })).filter((x) => x.a.n);
+
   const tile = (big, label, note = "") =>
     `<div class="tile"><div class="big">${big}</div><div class="muted small">${label}</div>${note ? `<div class="muted tiny">${note}</div>` : ""}</div>`;
 
   root.innerHTML = `
-    <h2 class="page-title">Your stats <span class="muted small">· ${all.n} analyzed game${all.n === 1 ? "" : "s"} on this device</span></h2>
+    <h2 class="page-title">Your stats <span class="muted small">· ${all.n} analyzed game${all.n === 1 ? "" : "s"} on this device${(() => {
+      const parts = bySource.map(({ src, a }) => `${a.n} ${SOURCE_LABEL[src]}`);
+      return parts.length > 1 ? ` (${parts.join(", ")})` : "";
+    })()}</span></h2>
     <div class="tiles">
       ${tile(fmtPct(all.accuracy) + "%", "Average accuracy")}
-      ${tile(all.elo ?? "–", "Estimated Elo*", `chess.com rating avg ${Math.round(all.rating)}`)}
+      ${tile(all.elo ?? "–", "Estimated Elo*", all.ratings.map((x) => `${SOURCE_LABEL[x.src]} rating avg ${Math.round(x.avg)}`).join(" · "))}
       ${tile(Math.round(all.acpl), "Avg. centipawn loss")}
       ${tile(all.blunders.toFixed(1), "Blunders / game", `${all.mistakes.toFixed(1)} mistakes · ${all.missed.toFixed(1)} misses · ${all.brilliant.toFixed(1)} brilliant/great`)}
     </div>
@@ -67,20 +83,36 @@ export async function renderStats(root) {
         <tbody>${byClass
           .map(
             ({ tc, a }) => `<tr><td>${TIME_ICON[tc]} ${tc}</td><td>${a.n}</td><td>${fmtPct(a.accuracy)}%</td><td>${Math.round(a.acpl)}</td>
-            <td>${a.elo}</td><td>${Math.round(a.rating)}</td><td>${a.blunders.toFixed(1)}</td></tr>`
+            <td>${a.elo}</td><td>${ratingText(a)}</td><td>${a.blunders.toFixed(1)}</td></tr>`
           )
           .join("")}</tbody>
       </table></div>
     </div>
+    ${
+      bySource.length > 1
+        ? `<div class="card">
+      <h3>By site</h3>
+      <div class="table-wrap"><table class="datatable">
+        <thead><tr><th>Site</th><th>Games</th><th>Accuracy</th><th>ACPL</th><th>Est. Elo*</th><th>Your rating</th><th>Blunders/game</th></tr></thead>
+        <tbody>${bySource
+          .map(
+            ({ src, a }) => `<tr><td>${sourceTag(src)}</td><td>${a.n}</td><td>${fmtPct(a.accuracy)}%</td><td>${Math.round(a.acpl)}</td>
+            <td>${a.elo}</td><td>${ratingText(a)}</td><td>${a.blunders.toFixed(1)}</td></tr>`
+          )
+          .join("")}</tbody>
+      </table></div>
+    </div>`
+        : ""
+    }
     <div class="card">
       <h3>Analyzed games</h3>
       <div class="table-wrap"><table class="datatable">
-        <thead><tr><th>Date</th><th>Opponent</th><th>Result</th><th>Accuracy</th><th title="Brilliant">!!</th><th title="Great">!</th><th title="Mistakes">?</th><th title="Misses">✗</th><th title="Blunders">??</th></tr></thead>
+        <thead><tr><th>Date</th><th>Site</th><th>Opponent</th><th>Result</th><th>Accuracy</th><th title="Brilliant">!!</th><th title="Great">!</th><th title="Mistakes">?</th><th title="Misses">✗</th><th title="Blunders">??</th></tr></thead>
         <tbody>${[...rows]
           .reverse()
           .map(
-            (r) => `<tr><td>${fmtDate(r.game.endTime)}</td>
-            <td><a href="#/game/${encodeURIComponent(r.game.id)}">${esc(r.game.opp.name)}</a> <span class="muted">(${r.game.opp.rating})</span></td>
+            (r) => `<tr><td>${fmtDate(r.game.endTime)}</td><td>${sourceTag(r.game.source)}</td>
+            <td><a href="#/game/${encodeURIComponent(r.game.id)}">${esc(r.game.opp.name)}</a> <span class="muted">(${fmtRating(r.game.opp.rating)})</span></td>
             <td class="${r.game.outcome}">${RESULT_LABEL[r.game.outcome]}</td><td>${fmtPct(r.s.accuracy)}%</td>
             <td>${r.c.brilliant}</td><td>${r.c.great}</td><td>${r.c.mistake}</td><td>${r.c.miss}</td><td>${r.c.blunder}</td></tr>`
           )
@@ -106,7 +138,7 @@ function renderAccuracyChart(el, rows) {
   const dots = rows
     .map(
       (r, i) => `<g class="pt"><circle cx="${x(i)}" cy="${y(r.s.accuracy)}" r="4" class="acc-dot ${r.game.outcome}"/>
-      <circle cx="${x(i)}" cy="${y(r.s.accuracy)}" r="12" class="hit"><title>${fmtDate(r.game.endTime)} vs ${esc(r.game.opp.name)}: ${fmtPct(r.s.accuracy)}% (${RESULT_LABEL[r.game.outcome]})</title></circle></g>`
+      <circle cx="${x(i)}" cy="${y(r.s.accuracy)}" r="12" class="hit"><title>${fmtDate(r.game.endTime)} vs ${esc(r.game.opp.name)}: ${fmtPct(r.s.accuracy)}% (${RESULT_LABEL[r.game.outcome]}, ${SOURCE_LABEL[r.game.source]})</title></circle></g>`
     )
     .join("");
   el.innerHTML = `

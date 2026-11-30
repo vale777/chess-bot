@@ -8,7 +8,7 @@ import { LABELS, LABEL_KEYS, NOTABLE } from "../classify.js";
 import { buildReport } from "../report.js";
 import { getGame, getAnalysis, saveAnalysis, deleteAnalysis, getSettings } from "../store.js";
 import { renderEvalGraph } from "./evalGraph.js";
-import { esc, fmtPct, fmtDate, RESULT_LABEL } from "./util.js";
+import { esc, fmtPct, fmtDate, fmtRating, sourceTag, RESULT_LABEL, SOURCE_LABEL } from "./util.js";
 
 const ASSETS = `${import.meta.env.BASE_URL}cm/`;
 const ENGINE_URL = `${import.meta.env.BASE_URL}stockfish/stockfish-19-lite-single.js`;
@@ -46,9 +46,9 @@ export async function renderGameView(root, id) {
       <a href="#/" class="back" aria-label="Back">←</a>
       <div>
         <div class="title"><span class="res-badge ${game.outcome}">${RESULT_LABEL[game.outcome]}</span>
-          vs <b>${esc(game.opp.name)}</b> (${game.opp.rating})</div>
-        <div class="muted small">${esc(game.timeClass)} · ${fmtDate(game.endTime)} · you played ${game.myColor === "w" ? "White" : "Black"} (${game.me.rating})
-          · <a href="${esc(game.url)}" target="_blank" rel="noopener">open on chess.com ↗</a></div>
+          vs <b>${esc(game.opp.name)}</b> (${fmtRating(game.opp.rating)})</div>
+        <div class="muted small">${sourceTag(game.source)} ${esc(game.timeClass)} · ${fmtDate(game.endTime)} · you played ${game.myColor === "w" ? "White" : "Black"} (${fmtRating(game.me.rating)})
+          · <a href="${esc(game.url)}" target="_blank" rel="noopener">open on ${SOURCE_LABEL[game.source]} ↗</a></div>
         <div id="opening" class="small opening"></div>
       </div>
     </div>
@@ -182,7 +182,7 @@ export async function renderGameView(root, id) {
     const opp = state.report.scored.summary[oppColor];
     const cm = state.report.counts[game.myColor];
     const co = state.report.counts[oppColor];
-    const cc = game.chesscomAccuracy;
+    const cc = game.siteAccuracy;
     const labelRows = LABEL_KEYS.filter((k) => cm[k] || co[k] || !["forced"].includes(k))
       .map((k) => `<tr class="${cm[k] || co[k] ? "" : "zero"}"><td>${cm[k]}</td><td class="lblcell">${badge(k)} ${LABELS[k].name}</td><td>${co[k]}</td></tr>`)
       .join("");
@@ -192,7 +192,7 @@ export async function renderGameView(root, id) {
           <div class="acc mine"><div class="big">${fmtPct(me.accuracy)}</div><div class="muted small">Your accuracy</div></div>
           <div class="acc"><div class="big">${fmtPct(opp.accuracy)}</div><div class="muted small">${esc(game.opp.name)}</div></div>
         </div>
-        ${cc ? `<div class="muted small cc-line">chess.com: ${fmtPct(cc.me)} vs ${fmtPct(cc.opp)}</div>` : ""}
+        ${cc ? `<div class="muted small cc-line">${SOURCE_LABEL[game.source]}: ${fmtPct(cc.me)} vs ${fmtPct(cc.opp)}</div>` : ""}
         <table class="lbltable">
           <thead><tr><th>You</th><th></th><th>Opp.</th></tr></thead>
           <tbody>${labelRows}</tbody>

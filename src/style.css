@@ -127,6 +127,9 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 .tags { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
 .tag { font-size: 11px; padding: 2px 6px; border-radius: 6px; background: var(--surface-2); white-space: nowrap; }
 .tag.ok { color: var(--win); }
+.tag.src { font-weight: 600; letter-spacing: 0.01em; }
+.tag.src.chesscom { background: #81b64c33; color: #5d8f2b; }
+.tag.src.lichess { background: #8883; color: var(--text); }
 
 /* ---- game view ---- */
 .game-head { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
@@ -288,3 +291,6 @@ button.link { background: none; border: 0; color: var(--accent); cursor: pointer
 /* ---- credits (settings page) ---- */
 .credits p { margin: 0 0 6px; }
 .credits a { color: inherit; }
+@media (prefers-color-scheme: dark) {
+  .tag.src.chesscom { color: #9fd06f; }
+}

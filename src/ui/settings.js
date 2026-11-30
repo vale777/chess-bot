@@ -8,7 +8,11 @@ export async function renderSettings(root) {
     <form class="card form" id="f">
       <h2>Settings</h2>
       <label>chess.com username
-        <input name="username" value="${esc(s.username)}" autocomplete="off" autocapitalize="none" spellcheck="false" required placeholder="e.g. hikaru">
+        <input name="username" value="${esc(s.username)}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. hikaru">
+      </label>
+      <label>lichess username
+        <input name="lichessUsername" value="${esc(s.lichessUsername)}" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. thibault">
+        <span class="muted small">Fill in one or both. Games from both sites are shown together.</span>
       </label>
       <label>Engine depth
         <select name="depth">
@@ -36,14 +40,20 @@ export async function renderSettings(root) {
       <p>Libraries: cm-chessboard (MIT), chess.js (BSD-2-Clause), idb-keyval (Apache-2.0).
         Opening names: Lichess opening list (CC0).
         <a href="${import.meta.env.BASE_URL}THIRD_PARTY_LICENSES.txt" target="_blank">Full license texts</a>.</p>
-      <p>Game data: chess.com Published-Data API. This is an independent hobby project and is not
-        affiliated with, endorsed by, or sponsored by Chess.com.</p>
+      <p>Game data: chess.com Published-Data API and the lichess.org API. This is an independent hobby
+        project and is not affiliated with, endorsed by, or sponsored by Chess.com or lichess.org.</p>
     </div>`;
 
   root.querySelector("#f").addEventListener("submit", async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    await saveSettings({ username: fd.get("username").trim(), depth: Number(fd.get("depth")) });
+    const username = fd.get("username").trim();
+    const lichessUsername = fd.get("lichessUsername").trim();
+    if (!username && !lichessUsername) {
+      root.querySelector("#saved").textContent = "Enter at least one username.";
+      return;
+    }
+    await saveSettings({ username, lichessUsername, depth: Number(fd.get("depth")) });
     root.querySelector("#saved").textContent = "Saved ✓";
     setTimeout(() => (location.hash = "#/"), 400);
   });

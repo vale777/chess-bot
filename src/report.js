@@ -5,7 +5,10 @@ import { classifyGame, countLabels } from "./classify.js";
 import { loadBook, bookDepth } from "./openings.js";
 
 export function ratingsOf(game) {
-  return game.myColor === "w" ? { w: game.me.rating, b: game.opp.rating } : { w: game.opp.rating, b: game.me.rating };
+  // Anonymous lichess opponents have no rating; fall back to the model's neutral 1500.
+  const me = game.me.rating ?? 1500;
+  const opp = game.opp.rating ?? 1500;
+  return game.myColor === "w" ? { w: me, b: opp } : { w: opp, b: me };
 }
 
 export async function buildReport(game, analysis) {

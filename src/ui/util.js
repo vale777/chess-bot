@@ -9,3 +9,7 @@ export function fmtDate(unix) {
 
 export const RESULT_LABEL = { win: "Won", loss: "Lost", draw: "Draw" };
 export const TIME_ICON = { bullet: "⚡", blitz: "🔥", rapid: "⏱", daily: "☀️" };
+
+export const SOURCE_LABEL = { chesscom: "chess.com", lichess: "lichess" };
+export const sourceTag = (src) => `<span class="tag src ${src}">${SOURCE_LABEL[src] ?? esc(src)}</span>`;
+export const fmtRating = (r) => (r === null || r === undefined ? "?" : String(r));
